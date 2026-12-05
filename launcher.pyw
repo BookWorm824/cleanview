@@ -758,6 +758,15 @@ def update():
     import time
 
     def fetch(name):
+        """The file's new bytes, or None when the one here is already it (1.18.178: the AI
+        sharpener's ~9 MB come with the update, and needn't come again every time)."""
+        have = HERE / name
+        if name != "version.json" and have.is_file():
+            try:
+                file_matches(name, have.read_bytes(), remote)
+                return None
+            except (NotSealed, OSError):
+                pass
         for attempt in (1, 2):
             try:
                 with urllib.request.urlopen(RAW + name, timeout=20) as r:
@@ -770,14 +779,17 @@ def update():
         if name.endswith((".py", ".pyw")):
             compile(data, name, "exec")  # refuse a broken download
         return data
-    staged = {}
+    staged, got = {}, 0
     pool = concurrent.futures.ThreadPoolExecutor(UPDATE_AT_ONCE)
     try:
         jobs = {pool.submit(fetch, n): n for n in names}
         end = time.time() + UPDATE_MOST
         for job in concurrent.futures.as_completed(jobs, timeout=max(1, end - time.time())):
-            staged[jobs[job]] = job.result()
-            opening(f"{UPDATING} {SHOWN} to {ver}\u2026 ({len(staged)} of {len(names)})")
+            data = job.result()
+            if data is not None:
+                staged[jobs[job]] = data
+            got += 1
+            opening(f"{UPDATING} {SHOWN} to {ver}\u2026 ({got} of {len(names)})")
     except concurrent.futures.TimeoutError:
         raise TimeoutError(f"the update took over {UPDATE_MOST} s; it's tried again next time")
     finally:

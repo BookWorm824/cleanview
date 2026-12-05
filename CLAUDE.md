@@ -1600,6 +1600,40 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   1.18.177 (the Play chat: `test_cleanlisten_words` failed on CleanListen's wider forms):
   "think(s/ing) of England" and "v d" (speech heard as letters writes it so), as CleanListen;
   in the past lines here still only the two S2E14 jokes.
+- A bigger, sharper picture when saving (1.18.178, 2026-12-05; the owner: "is it possible to
+  include resolution upscaling", then of the tests "i think ai more texture", "im thinking we
+  have the gentle clean as option 1 and give the ai texture as option 2 with tags saying how
+  long approximately", and, told what wasn't checked, "Gentle option only"). The Save to step
+  has "Picture": As it is / 1 · Gentle clean-up (`PICTURE_CHOICES`, `PICTURE_SAID`, a
+  `look.Segmented`; saved as `picture` in the settings, not in `DEFAULTS`, so a saved scan still
+  counts; read once when Save is pressed, `_save_picture`, since `_render_now` runs in the
+  background), with what it does and `cvupscale.tag` ("adds about 12 min for each hour of
+  video"); the left list says "· gentle". `cvupscale.py` (new): only a DVD-quality picture
+  (under `HD_FROM` 700 lines) is changed, made 1080 high and as wide as it's shown (`size_for`,
+  the pixel shape from `dar`); an HD one is kept and the report says so. Gentle
+  (`gentle_filters`): deblock, hqdn3d, lanczos to 1080, cas 0.5, after the cuts in `render`'s
+  own filters (so it re-encodes), saved at about 4 Mbit/s, up to 6 (`BIG_ARGS`, `big_args`, for
+  every encoder: the usual quality settings made 1080 copies 2-3 times the original's size);
+  `clean_size(remade=True)` counts it. A whole 23-minute Gummi Bears episode here: 4.2 min, 710
+  MB (the original 537 MB).
+  The AI way (`sharpen`: realesrgan-ncnn-vulkan 0.2.5.0 with RealESRGAN_General_WDN_x4_v3,
+  pieces of `CHUNK` frames made 4 times bigger as JPEG, joined with the clean copy's sound and
+  subtitles; a failure keeps the clean copy) is built and tested with a stand-in, but not
+  offered (`OFFERED`, `offered`; "ai" saved anywhere reads as "off") and its files aren't
+  shipped; they're kept in "CleanView Setup\Upscale test\AI sharpener files (not released)"
+  with `realesrgan-LICENSE.txt`. Before it's offered: the model's licence (upscayl's
+  custom-models lists none; it's Real-ESRGAN's v3 general model, BSD-3) and Microsoft's terms
+  for vcomp140.dll; look at a capped AI episode (only one minute was compared, 0.983 SSIM);
+  time it with the chip named (`-g`; its 46 min for that episode didn't record which of this
+  PC's two chips ran it and overlapped the Play chat's graphics tests); try it on her laptop
+  (GTX 1660 Ti) and with Smart App Control on. The program only takes a model folder with
+  "models" in its name (`models_dir`). This PC blue-screened (0x10E, graphics memory) at about
+  16:26 on 2026-11-28 while the full test suite was running and after graphics tests by this
+  chat and the Play chat (cause not known; seven such crashes since October): ask her, and have
+  her save her work, before graphics tests; the real-AI test runs only with
+  CLEANVIEW_TEST_GPU=1. The launcher no longer fetches a file it already has (same
+  fingerprint; `test_sealed_updates`), for every update. Play has its own live sharpening
+  (Play 1.0.90). Not seen on her screen. `test_upscale.py`.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them
