@@ -1634,6 +1634,30 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   CLEANVIEW_TEST_GPU=1. The launcher no longer fetches a file it already has (same
   fingerprint; `test_sealed_updates`), for every update. Play has its own live sharpening
   (Play 1.0.90). Not seen on her screen. `test_upscale.py`.
+- The opening box comes first and stays in front, and counts an update's files (1.18.179,
+  2026-12-05; the owner, in the CleanListen chat, for every program: "when opening a program, i
+  want the small window that comes up to come to the front of the desktop. and if there is an
+  update i want it to say updating x of x for however many files. i want the little screen to
+  come up right away when clicking on a program. now when you click and the program has an
+  update, it can wait a while for the little screen and look stuck"; then here "Yes, release
+  it"). launcher.pyw, as Transcribe's: `clicked` shows the box first (`splash(None,
+  begin=)`) and `start_app` (making or changing CleanView.exe, which Windows then looks over)
+  runs beside it on a thread, after `gc.collect()` on the box's thread (Tk objects are never
+  tidied from the other one) and joined in a `finally`, so it's started once even if the box
+  breaks; a box that can't open notes why (`_box_failed`, APP_DATA\opening_box_error.txt) and
+  CleanView is started all the same. The box takes the front once (`_to_front`: topmost, lift,
+  focus, SetForegroundWindow on its frame) and stays on top every 200 ms until CleanView's
+  window is up (`_keep_on_top`, no focus, so typing elsewhere during a long update isn't
+  taken); it used to have no topmost at all. Its title is "Opening CleanView Save" (not the
+  app's own, so `bring_forward`'s title match can't take it). While an update is fetched the
+  note's "(5 of 21)" becomes a big "File 6 of 21" line (the file being fetched) and a bar that
+  fills, then back to "Opening CleanView Save…". `_new_tk` tries Tk again if Tcl won't start.
+  The first update to this version is still shown by the old box. `test_one_window` (the real
+  box withdrawn and never put in front: nothing on her screen);
+  `tools/opening_box_check.py` run with `tools/hidden_desktop.py 90 tools/opening_box_run.py
+  tools/opening_box_check.py launcher.pyw out.txt` (a desktop that's never shown; 12 checks:
+  keeps moving while slow, stays in front, counts files, starts once). Play's launcher takes
+  the same change. Not seen on her screen.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them

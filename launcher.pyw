@@ -540,16 +540,85 @@ def still_opening():
     return proc
 
 
-def splash(child, most=SPLASH_MOST):
-    """A small "Opening CleanView..." window until CleanView's own window is up (or it has
-    stopped, or `most` seconds; while an update is fetched, `UPDATING_MOST`). The update says
-    how far it's got ("Updating CleanView to 1.18.128... (5 of 21)") and that it opens by
-    itself."""
+BOX_ERROR = "opening_box_error.txt"   # in APP_DATA: why the opening box couldn't open, if it couldn't
+
+
+def _box_failed(ex):
+    """Note why the opening box couldn't open (CleanView opens all the same)."""
+    try:
+        import time
+        import traceback
+        APP_DATA.mkdir(parents=True, exist_ok=True)
+        (APP_DATA / BOX_ERROR).write_text(
+            f"{time.strftime('%Y-%m-%d %H:%M:%S')} {ex}\n\n{traceback.format_exc()}",
+            encoding="utf8")
+    except Exception:
+        pass
+
+
+def _new_tk(tries=3):
+    """A Tk window, tried again if Tcl won't start at once (now and then on the owner's PC,
+    in CleanListen: "Can't find a usable init.tcl")."""
+    import time
+    import tkinter as tk
+    for n in range(tries):
+        try:
+            return tk.Tk()
+        except tk.TclError:
+            if n == tries - 1:
+                raise
+            time.sleep(0.4)
+
+
+def _to_front(root):
+    """The opening box in front of everything (tests that draw it where she can see put
+    nothing in front: they replace this)."""
+    import tkinter as tk
+    try:
+        root.attributes("-topmost", True)
+        root.lift()
+        root.focus_force()
+    except tk.TclError:
+        return
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.WinDLL("user32").SetForegroundWindow(int(root.wm_frame(), 16))
+        except Exception:
+            pass
+
+
+def _keep_on_top(root):
+    """Kept on top while it's up, without taking her typing away again."""
+    import tkinter as tk
+    try:
+        root.attributes("-topmost", True)
+        root.lift()
+    except tk.TclError:
+        pass
+
+
+def splash(child, most=SPLASH_MOST, begin=None):
+    """A small "Opening CleanView Save..." box until CleanView's own window is up (or it has
+    stopped, or `most` seconds; while an update is fetched, `UPDATING_MOST`). An update says
+    "Updating CleanView Save...", what it's getting, "File 5 of 21" with a bar that fills, and
+    that it opens by itself.
+    The owner, 2026-12-05 (in the CleanListen chat, for every program): "when opening a
+    program, i want the small window that comes up to come to the front of the desktop. and if
+    there is an update i want it to say updating x of x for however many files. i want the
+    little screen to come up right away when clicking on a program. now when you click and the
+    program has an update, it can wait a while for the little screen and look stuck". So the
+    box shows first and stays in front until CleanView's window is up, and `begin` (which
+    starts CleanView and returns it, as start_app; making or changing CleanView.exe, and
+    Windows looking it over, can take a while) runs beside it so the box keeps moving; None
+    from it closes the box."""
+    import re
+    import threading
     import time
     import tkinter as tk
     from tkinter import ttk
-    root = tk.Tk()
-    root.title(SHOWN)
+    root = _new_tk()
+    root.title(f"Opening {SHOWN}")   # not CleanView's own title, so bring_forward can't take it
     try:                # the logo for every window of this program, and for this one
         root.iconbitmap(default=str(HERE / "cleanview.ico"))
         root.iconbitmap(str(HERE / "cleanview.ico"))
@@ -562,7 +631,10 @@ def splash(child, most=SPLASH_MOST):
              font=("Segoe UI", 14, "bold")).pack(padx=40, pady=(22, 4))
     said = tk.StringVar(value="This can take a few seconds.")
     tk.Label(root, textvariable=said, bg="#FFFFFF", fg="#6D6862",
-             font=("Segoe UI", 10)).pack(padx=40)
+             font=("Segoe UI", 10), wraplength=320).pack(padx=40)
+    count = tk.StringVar(value="")         # "File 5 of 21", while an update is fetched
+    tk.Label(root, textvariable=count, bg="#FFFFFF", fg="#23211F",
+             font=("Segoe UI", 12, "bold")).pack(padx=40, pady=(8, 0))
     wait = tk.StringVar(value="")
     tk.Label(root, textvariable=wait, bg="#FFFFFF", fg="#2F6F62",
              font=("Segoe UI", 10, "bold"), wraplength=320).pack(padx=40, pady=(6, 0))
@@ -573,16 +645,49 @@ def splash(child, most=SPLASH_MOST):
     w, h = root.winfo_reqwidth(), root.winfo_reqheight()
     root.geometry(f"+{(root.winfo_screenwidth() - w) // 2}+"
                   f"{(root.winfo_screenheight() - h) // 2 - 40}")
-    start = time.time()
-    try:                       # CleanView's window may come to the front itself
-        import ctypes
-        for p in family(child.pid):
-            ctypes.WinDLL("user32").AllowSetForegroundWindow(p)
-    except Exception:
-        pass
+    state = {"child": child, "started": time.time(), "counting": False}
+
+    def shown(proc):
+        try:                       # CleanView's window may come to the front itself
+            import ctypes
+            for p in family(proc.pid):
+                ctypes.WinDLL("user32").AllowSetForegroundWindow(p)
+        except Exception:
+            pass
+
+    _to_front(root)
+    root.update()
+    if begin is not None:          # started beside the box, which keeps moving meanwhile
+        import gc
+        gc.collect()               # old window parts are tidied here: never from the other thread
+        state["child"] = None
+        state["begun"] = []
+        state["thread"] = threading.Thread(target=lambda: state["begun"].append(begin()),
+                                           daemon=True, name="start CleanView")
+        state["thread"].start()
+    else:
+        shown(child)
 
     def check():
-        wins = windows_of(child.pid)
+        if not root.winfo_exists():
+            return
+        if state["child"] is None:
+            if not state.get("begun"):
+                if time.time() - state["started"] > most:     # never there for good
+                    bar.stop()
+                    root.destroy()
+                    return
+                root.after(100, check)      # still being started
+                return
+            state["child"] = state["begun"][0]
+            if state["child"] is None:      # couldn't start it apart: it runs in this process
+                bar.stop()
+                root.destroy()
+                return
+            state["started"] = time.time()
+            shown(state["child"])
+        proc = state["child"]
+        wins = windows_of(proc.pid)
         if wins:                # its window is up: hand it the front, then go
             try:
                 import ctypes
@@ -594,19 +699,39 @@ def splash(child, most=SPLASH_MOST):
         except OSError:
             text = ""
         updating = text.startswith(UPDATING)
-        if child.poll() is not None or wins or \
-                time.time() - start > (UPDATING_MOST if updating else most):
+        if proc.poll() is not None or wins or \
+                time.time() - state["started"] > (UPDATING_MOST if updating else most):
             bar.stop()
             root.destroy()
             return
-        if text and text != said.get():
-            said.set(text)
+        _keep_on_top(root)
+        if text and text != state.get("note"):
+            state["note"] = text
+            got = re.search(r"\((\d+) of (\d+)\)\s*$", text) if updating else None
+            said.set(re.sub(r"\s*\(\d+ of \d+\)\s*$", "", text) if got else text)
             title.set(f"{UPDATING} {SHOWN}\u2026" if updating else f"Opening {SHOWN}\u2026")
             wait.set(f"Please wait: {SHOWN} opens by itself when it's done." if updating
                      else "")
+            if got:             # a bar that fills, file by file
+                n, many = int(got.group(1)), max(1, int(got.group(2)))
+                count.set(f"File {min(n + 1, many)} of {many}")
+                if not state["counting"]:
+                    bar.stop()
+                    bar.config(mode="determinate", maximum=many)
+                    state["counting"] = True
+                bar.config(value=n)
+            elif state["counting"]:     # done fetching: opening now
+                count.set("")
+                bar.config(mode="indeterminate", value=0)
+                bar.start(12)
+                state["counting"] = False
         root.after(200, check)
-    root.after(200, check)
-    root.mainloop()
+    try:
+        root.after(100, check)
+        root.mainloop()
+    finally:        # it's started (or not) before this says so, even if the box broke: never twice
+        if state.get("thread") is not None:
+            state["thread"].join()
 
 
 LAUNCHER_CHANGED = False      # the update brought a new launcher.pyw
@@ -995,14 +1120,18 @@ def clicked():
         OPENING_NOTE.unlink(missing_ok=True)
     except OSError:
         pass
-    child = start_app()
-    if child is None:
-        return False
+    started = []
+
+    def begin():
+        started.append(start_app())
+        return started[0]
     try:
-        splash(child)
-    except Exception:          # no window for it: CleanView opens all the same
-        pass
-    return True
+        splash(None, begin=begin)     # the box first, then CleanView (the owner, 2026-12-05)
+    except Exception as ex:    # no box for it: CleanView opens all the same, and why is noted
+        _box_failed(ex)
+    if not started:            # the box couldn't open before it was started
+        begin()
+    return started[0] is not None
 
 
 if __name__ == "__main__":

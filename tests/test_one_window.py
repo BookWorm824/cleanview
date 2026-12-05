@@ -87,7 +87,8 @@ class WhatAClickDoes(unittest.TestCase):
         self.calls = []
         for name in ("bring_forward", "start_app", "splash"):
             p = mock.patch.object(self.lm, name,
-                                  lambda *a, n=name: self.calls.append(n) or
+                                  lambda *a, n=name, **k: self.calls.append(n) or
+                                  (k["begin"]() if k.get("begin") else None) or
                                   (mock.Mock() if n == "start_app" else None))
             p.start()
             self.addCleanup(p.stop)
@@ -120,13 +121,24 @@ class WhatAClickDoes(unittest.TestCase):
         with mock.patch.object(self.lm, "exists", lambda n: False), \
                 mock.patch.object(self.lm, "hold", lambda n, wait=0: True):
             self.assertTrue(self.lm.clicked())
-        self.assertEqual(self.calls, ["start_app", "splash"])
+        self.assertEqual(self.calls, ["splash", "start_app"])     # the box first
 
     def test_update_now_starts_again(self):
         os.environ["CLEANVIEW_UPDATED"] = "CleanView was updated to version 9.9.9."
         with mock.patch.object(self.lm, "exists", lambda n: True):
             self.assertTrue(self.lm.clicked())
-        self.assertEqual(self.calls, ["start_app", "splash"])
+        self.assertEqual(self.calls, ["splash", "start_app"])     # the box first
+
+    def test_started_once_when_the_box_cant_open(self):
+        def broken(*a, **k):
+            self.calls.append("splash")
+            raise RuntimeError("no Tk")
+        with mock.patch.object(self.lm, "exists", lambda n: False), \
+                mock.patch.object(self.lm, "hold", lambda n, wait=0: True), \
+                mock.patch.object(self.lm, "splash", broken):
+            self.assertTrue(self.lm.clicked())
+        self.assertEqual(self.calls, ["splash", "start_app"])
+        self.assertIn("no Tk", (self.lm.APP_DATA / self.lm.BOX_ERROR).read_text(encoding="utf8"))
 
     def test_couldnt_start_apart(self):
         with mock.patch.object(self.lm, "exists", lambda n: False), \
@@ -169,8 +181,28 @@ class TheAppPart(unittest.TestCase):
 
 @unittest.skipUnless(WINDOWS, "a real window")
 class OpeningBox(unittest.TestCase):
-    def test_closes_when_the_window_is_up(self):
+    """The box itself (it never takes the front here: tools/opening_box_check.py checks that,
+    on a desktop that's never shown)."""
+
+    def launcher(self):
         lm = load_launcher()
+        for name in ("_to_front", "_keep_on_top"):
+            p = mock.patch.object(lm, name, lambda root: None)
+            p.start()
+            self.addCleanup(p.stop)
+        made = lm._new_tk
+
+        def hidden():
+            root = made()
+            root.withdraw()             # never drawn on her screen
+            return root
+        p = mock.patch.object(lm, "_new_tk", hidden)
+        p.start()
+        self.addCleanup(p.stop)
+        return lm
+
+    def test_closes_when_the_window_is_up(self):
+        lm = self.launcher()
         child = subprocess.Popen([sys.executable, "-c", support.HIDE +
                                   "import time, tkinter as tk; time.sleep(2); r = tk.Tk(); "
                                   "r.after(4000, r.destroy); r.mainloop()"])
@@ -182,14 +214,14 @@ class OpeningBox(unittest.TestCase):
         child.wait()
 
     def test_closes_when_it_stops(self):
-        lm = load_launcher()
+        lm = self.launcher()
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1)"])
         t = time.time()
         lm.splash(child)
         self.assertLess(time.time() - t, 4)
 
     def test_waits_while_updating(self):
-        lm = load_launcher()
+        lm = self.launcher()
         lm.opening("Updating CleanView to 9.9.9… (3 of 21)")
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(2.5)"])
         t = time.time()
@@ -198,7 +230,7 @@ class OpeningBox(unittest.TestCase):
         child.wait()
 
     def test_opening_still_goes_at_most(self):
-        lm = load_launcher()
+        lm = self.launcher()
         lm.opening("Opening CleanView…")
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(6)"])
         t = time.time()
@@ -206,6 +238,41 @@ class OpeningBox(unittest.TestCase):
         self.assertLess(time.time() - t, 3)
         child.kill()
         child.wait()
+
+    def test_starts_it_beside_the_box(self):
+        """A slow start (CleanView.exe made, Windows looking it over) doesn't hold the box
+        still, and it's started once."""
+        lm = self.launcher()
+        began, ticks = [], []
+
+        def slow():
+            began.append(time.time())
+            time.sleep(2)
+            return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.5)"])
+        import tkinter as tk
+        after = tk.Misc.after
+        with mock.patch.object(tk.Misc, "after",
+                               lambda self, ms, f=None, *a: ticks.append(ms) or
+                               after(self, ms, f, *a)):
+            t = time.time()
+            lm.splash(None, begin=slow)
+        self.assertEqual(len(began), 1)
+        self.assertGreater(len(ticks), 10)              # it kept checking meanwhile
+        self.assertLess(time.time() - t, 6)
+
+    def test_counts_the_files(self):
+        lm = self.launcher()
+        said = []
+        import tkinter as tk
+        real = tk.StringVar.set
+        with mock.patch.object(tk.StringVar, "set",
+                               lambda self, v: said.append(v) or real(self, v)):
+            lm.opening("Updating CleanView Save to 9.9.9\u2026 (5 of 21)")
+            child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1.5)"])
+            lm.splash(child)
+            child.wait()
+        self.assertIn("File 6 of 21", said)
+        self.assertIn("Updating CleanView Save to 9.9.9\u2026", said)     # no "(5 of 21)"
 
     def test_says_whats_happening(self):
         lm = load_launcher()
