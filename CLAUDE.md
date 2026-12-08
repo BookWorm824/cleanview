@@ -1658,6 +1658,34 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   tools/opening_box_check.py launcher.pyw out.txt` (a desktop that's never shown; 12 checks:
   keeps moving while slow, stays in front, counts files, starts once). Play's launcher takes
   the same change. Not seen on her screen.
+- Setup is a window, not the black console (2026-12-08; the owner: "is there any way to make the
+  install look more official. right now it opens a dos looking screen which works fine but
+  lookks dated. can we put that in the background and have an install wizard or something?",
+  then "Yes, commit and zip"). No version: the launcher doesn't update the installer; it
+  reaches people through a new setup zip. `installer/install.ps1` shows a Windows Forms window
+  (part of Windows PowerShell 5.1, nothing to download, no unsigned .exe for Smart App Control
+  to block): Welcome (what it does, 5-15 minutes, a desktop icon tick box, "already on this
+  computer" when it is), Setting up (the six steps ticked off, a bar weighted by step, a line
+  saying what's happening: "Downloading... 312 of 460 MB", pip's "Getting the pieces it needs
+  (12 so far)"), Ready ("Open CleanView Save now" ticked, Finish) and Didn't finish (a plain
+  message, Try again, "Show what happened" opens setup_log.txt). The work runs in a runspace of
+  its own (`$Work`, STA for the shortcuts' COM) and talks to the window only through a
+  synchronized hashtable `$S`; every program it starts goes through `Run` (Start-Process into
+  setup's hidden console, its output to `<root>\setup_log.txt`, so no window and no stderr
+  trouble), and Cancel (asked first) stops the running program and what it started
+  (`Stop-Tree`). Running it again skips what's there, so nothing downloads twice. The .bat
+  starts it through conhost.exe (Windows Terminal ignores -WindowStyle Hidden) and says plainly
+  when the zip wasn't extracted. If the window can't open it says the same in the console (also
+  `-Text`), and notes why in the log. Keep install.ps1 plain ASCII (PowerShell 5.1 reads it as
+  ANSI; other characters are made with [char]), and never give two variables names that differ
+  only in case (PowerShell treats `$SIDE` and `$side` as one: the colours are `$Col...`).
+  Tests: `CLEANVIEW_SETUP_ROOT` installs into another folder (shortcuts in a folder inside it,
+  nothing opened), `CLEANVIEW_SETUP_SHOTS` saves each page as a picture and clicks through,
+  `CLEANVIEW_SETUP_FAIL_AT`, `CLEANVIEW_SETUP_NO_CLEANLISTEN` (download as a new PC does) and
+  `CLEANVIEW_SETUP_CANCEL_AT`; run on a desktop that's never shown (`tools/hidden_desktop.py`):
+  a full install, a download install cancelled during the speech model and then run again, a
+  failure; nothing showed on her screen. Not seen on her screen. Passed to Play, CleanListen,
+  CleanRead and ReadAloud.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them
