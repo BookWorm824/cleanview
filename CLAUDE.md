@@ -1686,6 +1686,22 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   a full install, a download install cancelled during the speech model and then run again, a
   failure; nothing showed on her screen. Not seen on her screen. Passed to Play, CleanListen,
   CleanRead and ReadAloud.
+- No CleanView.exe where another antivirus is in charge (1.18.180, 2026-12-08; the owner: "when
+  installed on computers with a virus software they always alert on the clean programs. why is
+  that?", "avg. it says warning and says it put it in the sandbox", "it was the exe file but it
+  did close after about 10 seconds of scanning it", then "i guess skip the exe", "for all
+  programs", "Yes, release it"). CleanView.exe is pythonw.exe with its description and icon
+  changed, so it has no signature and is a file no other PC has: AVG (and Avast, Norton...)
+  hold such a file back to check it. `launcher.other_antivirus` asks Windows (PowerShell,
+  hidden: Security Center's AntiVirusProduct names other than Defender, and
+  Get-MpComputerStatus) and answers [] when Defender is running normally with real-time
+  protection on (this PC lists an old McAfee trial while Defender is in charge), otherwise the
+  other names; any trouble is [] (as before). Kept `AV_DAYS` (2) in APP_DATA\antivirus.txt.
+  `_own_exe_ok()` (Smart App Control off and no other antivirus) decides in `as_own_exe` and
+  `start_app`; otherwise CleanView runs under the venv's signed pythonw.exe and Task Manager
+  says "Python" on that PC. `CLEANVIEW_ANTIVIRUS` for tests ("" none, else a name).
+  Passed to CleanListen (whose launcher makes CleanRead's too), Play and ReadAloud. Not tried
+  on a PC with AVG. `test_own_exe`.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them
