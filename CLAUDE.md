@@ -1702,6 +1702,26 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   says "Python" on that PC. `CLEANVIEW_ANTIVIRUS` for tests ("" none, else a name).
   Passed to CleanListen (whose launcher makes CleanRead's too), Play and ReadAloud. Not tried
   on a PC with AVG. `test_own_exe`.
+- Underwear judged by context (1.18.181, 2026-12-08; the owner, of The Rookie S1E1, teens, Claude,
+  made on 1.18.179: "there is scene of bra and panties - this normally not necessarily an issue,
+  but its implying a intimate relationship happened...it did good and removed the scene after,
+  but it did leave that scene", "immodest clothing filter would remove no matter context - no
+  immodest filter, CleanView needs to look at context"). The morning-after scene was cut from
+  25:30 (a passionate kiss widened by the final review to the couple's talk), but the shot of
+  her in her underwear before it (25:18-25:30, under the song) stayed; she cut it herself.
+  `cc.PIC_RULES`: someone in underwear or half-dressed is part of a sex scene, whether or not
+  immodest clothing is ticked and even with no other intimate scene near, when the context shows
+  the couple has just been or is about to be intimate (dressing or undressing in front of their
+  partner, a partner in the room or bed, clothes on the floor, a room they share, the morning
+  after, talk of the night before); underwear with nothing that suggests it (alone dressing for
+  work, a changing room, a doctor's exam, a disguise) is only immodest clothing. The same in
+  `OPT_TEXT["sex"]` (both: the dialogue readers' and the pictures') and the AI helper's bed
+  question (`ai.LOOK["bed"]`). Not done for the AI helper: an underwear find with Immodest
+  clothing off gets no closer look at all (only bed, kiss and nudity finds do), so without
+  Claude/ChatGPT/Gemini such a shot is still only caught when it's also a bed find. Taught for
+  the-rookie S1E1 (a new show entry): her own cut, from 5.5 s after "Hey, hey Everybody put your
+  glasses up..." to 1 s before "Tell me again why we can't go out for breakfast?", Sex scene, for
+  sex/implied/immodest. `test_rookie_underwear.py`.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them
