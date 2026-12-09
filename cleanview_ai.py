@@ -65,8 +65,16 @@ OLLAMA = os.environ.get("CLEANVIEW_OLLAMA", "http://127.0.0.1:11434")
 # drips and blood draws as "illegal drugs"), gestures and nudity; on gore, asked as a
 # checklist (LOOK["gore"]), it got 29 of 30 clear-cut scenes right, the thinking build 28.
 # Existing installs download it once on "Getting ready" (tools_missing: "newer AI models").
-VISION_MODELS = [m for m in (os.environ.get("CLEANVIEW_VISION_MODEL"), "qwen3-vl:8b-instruct",
-                             "qwen3-vl:8b", "qwen2.5vl:7b") if m]          # looks at pictures
+# Qwen 3.5 (9b, 6.6 GB, vision built in) comes first since 1.18.184 (2026-12-08; the owner, told
+# the test: "can we replace the model with the new"). On 218 past scenes Claude had judged it
+# agreed with Claude 42% of the time (qwen3-vl instruct 28%): bed scenes 11/17 (9), kisses 19/24
+# (18), false "blood" cut 100/146 (132), real blood 10/24 sure and 12 unclear (offered unticked;
+# instruct 16 sure, 4 dropped), 2.5 s a scene here (11 s, while a save ran). Its thinking is
+# turned off by think=False, as instruct's. An Ollama too old for it, or a failed download,
+# keeps the older ones (ensure_ai tries each in turn). The dialogue stays with qwen3:8b: on 25
+# missed lines from her reports Qwen 3.5 caught 2 (qwen3:8b none), not worth a second change.
+VISION_MODELS = [m for m in (os.environ.get("CLEANVIEW_VISION_MODEL"), "qwen3.5:9b",
+                             "qwen3-vl:8b-instruct", "qwen3-vl:8b", "qwen2.5vl:7b") if m]  # pictures
 TEXT_MODELS = [m for m in (os.environ.get("CLEANVIEW_TEXT_MODEL"), "qwen3:8b",
                            "qwen2.5:7b") if m]               # reads the dialogue
 VISION_MODEL, TEXT_MODEL = VISION_MODELS[0], TEXT_MODELS[0]
