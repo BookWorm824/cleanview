@@ -1853,6 +1853,21 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   Windows' own Media Player needs Microsoft's HEVC add-on for these (said on the page); VLC,
   phones and most TVs play them. The graphics cards' H.265 encoders weren't tried here (the
   card was in use); libx265 was. `test_smaller.py`.
+- Who the couple is follows what was described (1.18.187, 2026-12-10; the owner's screenshot of
+  NCIS: New York S01E05's "Intimate scene · two men" + "Sex scene" card, the closer look's "A man
+  and a woman lying in bed together." and Claude's "Shirtless man and woman in bed, morning after
+  hookup": "we need to tech the model to be more accurate in labeling ... it flagged it 2
+  different ways"; it was rightly cut). The picture model fills in its "who" apart from the
+  sentence it writes. `ai.who_seen(who, see)`: two men or two women becomes a man and a woman
+  when the description names a man (man, guy, boy, husband, boyfriend) and a woman (woman, girl,
+  lady, wife, girlfriend) within 60 characters and doesn't say "two/both/the men/women..."
+  itself (he/she/his/her don't count: "two women, one in a man's shirt" stays). Used on the closer
+  look's kiss and bed answers (`second_look`), and when Claude, ChatGPT or Gemini's look at the
+  picture confirms such a scene (`couple_as_seen`: their find's "who", else their words), so the
+  card's label changes (the cut doesn't). In the past scans here 12 kiss/intimate scenes were
+  called two men or two women; this makes 4 of them a man and a woman (that NCIS one, The Rookie
+  S02E19 and S02E20, The Resident S01E14's kiss Claude called "Man & woman kiss"), and the 8
+  others stay (The Resident's real ones among them). `test_couple_label.py`.
 - "Claude's findings on this video" (the Ask tab, 1.18.23, the tester: it had every movie he'd
   done) writes `Findings for this video.csv` with only the videos on the review page
   (`learn.findings_rows(videos)`/`write_findings`); `claude_findings.csv` still has them
