@@ -2379,6 +2379,20 @@ class App(tk.Tk):
         self.save_how_lbl.pack(fill="x", pady=(self._px(4), 0))
         self._say_save_how()
 
+    def _save_where(self):
+        """Where it saves, how big it'll be and the room there, between the buttons at the
+        bottom: packed after them, so they keep their room and this gets what's left (1.18.198;
+        the owner: the save choices "are blocking the finished screen": on her laptop the
+        review page's list had little room left above four rows at the bottom). The tester,
+        2026-11-07: the drive filled up, and he didn't know he could choose where it saves."""
+        ttk.Button(self.footer, text="Change…", style="Small.TButton",
+                   command=self._change_save_folder).pack(side="right", padx=(0, self._px(12)))
+        self.space_lbl = tk.Label(self.footer, text="", bg=BG, fg=MUTED, font=(FONT, 9),
+                                  justify="right", anchor="e")
+        self.space_lbl.short = True
+        self.space_lbl.pack(side="right", padx=(self._px(12), self._px(10)))
+        self._show_space()
+
     def save_how_text(self):
         """What the two choices do, and what they cost or save for these videos."""
         pic, size = self._picture_mode(), self._size_mode()
@@ -3857,21 +3871,13 @@ class App(tk.Tk):
         self._chat_tab(t_chat, good)
         # where it saves, on its own row above the buttons (beside them it squeezed "Send
         # what we refined…" until its words were cut off)
-        how = tk.Frame(self.footer, bg=BG)          # the picture and the file size (1.18.188)
+        # the picture and the file size (1.18.188); where it goes is between the buttons
+        # (_save_where, 1.18.198)
+        how = tk.Frame(self.footer, bg=BG)
         how.pack(side="top", fill="x", pady=(0, self._px(8)))
         self._save_choices(how)
-        where = tk.Frame(self.footer, bg=BG)
-        where.pack(side="top", fill="x", pady=(0, self._px(8)))
         ttk.Button(self.footer, text="Save clean copies" if multi else "Save clean copy",
                    style="Accent.TButton", command=self._save_from_review).pack(side="right")
-        # where it goes, how big it'll be and the room there (the tester, 2026-11-07: the drive
-        # filled up, and he didn't know he could choose where it saves)
-        ttk.Button(where, text="Change…", style="Small.TButton",
-                   command=self._change_save_folder).pack(side="right")
-        self.space_lbl = tk.Label(where, text="", bg=BG, fg=MUTED, font=(FONT, 9),
-                                  justify="right", anchor="e")
-        self.space_lbl.pack(side="right", padx=(0, self._px(10)))
-        self._show_space()
         for v, _, _ in self.scene_vars:          # a cut ticked or unticked changes the size
             v.trace_add("write", lambda *a: self.after_idle(self._show_space))
         # back to the start page without saving (the tester: just checking what's in it);
@@ -3881,6 +3887,7 @@ class App(tk.Tk):
         # what was refined, sent in before saving too (the owner): the ticks as they are now
         ttk.Button(self.footer, text="Send what we refined…", style="Plain.TButton",
                    command=self._send_report_now).pack(side="left")
+        self._save_where()
 
     # rows on the Found tab above which the videos after the first are built a piece at a time
     LAZY_FROM = 60
@@ -4127,7 +4134,8 @@ class App(tk.Tk):
         free = engine.free_space(folder) if folder else None
         need = self._clean_bytes()
         path = os.path.normpath(folder)               # the end of it says the most
-        path = path if len(path) <= 48 else path[:3] + "…" + path[-44:]
+        most = 30 if getattr(lbl, "short", False) else 48     # beside the save choices: shorter
+        path = path if len(path) <= most else path[:3] + "…" + path[-(most - 4):]
         text = f"Saves to  {path}\nAbout {fmt_bytes(need)}"
         if free is not None:
             text += f"  ·  {fmt_bytes(free)} free there"
@@ -5448,19 +5456,12 @@ class App(tk.Tk):
         how = tk.Frame(self.footer, bg=BG)
         how.pack(side="top", fill="x", pady=(0, self._px(8)))
         self._save_choices(how)
-        where = tk.Frame(self.footer, bg=BG)
-        where.pack(side="top", fill="x", pady=(0, self._px(8)))
         ttk.Button(self.footer, text="Save copies" if multi else "Save copy",
                    style="Accent.TButton", command=self._save_copy).pack(side="right")
-        ttk.Button(where, text="Change…", style="Small.TButton",
-                   command=self._change_save_folder).pack(side="right")
-        self.space_lbl = tk.Label(where, text="", bg=BG, fg=MUTED, font=(FONT, 9),
-                                  justify="right", anchor="e")
-        self.space_lbl.pack(side="right", padx=(0, self._px(10)))
         self.scene_vars, self.word_vars, self.line_vars = [], [], []
-        self._show_space()
         ttk.Button(self.footer, text="◀ Back", style="Plain.TButton",
                    command=self._copy_back).pack(side="left")
+        self._save_where()                          # between the buttons (1.18.198)
 
     def _copy_back(self):
         self.jobs = []

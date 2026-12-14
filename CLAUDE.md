@@ -2024,6 +2024,16 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   `review_scene_kind` ("Same-sex romance" or the filter's label, then "Found by AI"). Reviews
   made before are unchanged until "Review everything again". Not tried with a real Claude
   answer. `test_think_again.py`, `test_review_types.py`, `test_reports_dec10.SonOfA`.
+- More room for the review list (1.18.198, 2026-12-14; the owner, of the save choices: "but
+  they are blocking the finished screen", on her laptop). "Saves to … / About 391 MB · free
+  there" and "Change…" moved from their own row above the buttons to between "Send what we
+  refined…" and "Save clean copy" (`_save_where`, packed after the buttons so they keep their
+  room; the path is cut to 30 characters there, `space_lbl.short`); the copy-only page too.
+  One row less at the bottom. `test_save_choices.test_where_between_the_buttons`. Asked the
+  same day whether the progress page's "starting the same videos again skips the steps
+  already done" is still right: yes (pictures.json, the transcript, speakers.json and the
+  sound are kept per video; every local AI answer in ai_answers and every Claude/ChatGPT one
+  in answers).
 - Every click shows the opening box, the box shows the logo, and openings are timed (1.18.197,
   2026-12-14; the owner, of 2026-12-13 on her laptop, with a screen recording: three
   double-clicks gave only "the blue spinning thing", the fourth the box, which said "Opening"
