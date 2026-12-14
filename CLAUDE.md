@@ -2024,6 +2024,32 @@ share ideas and some code lineage (`cvcore.py` started as CleanListen's core).
   `review_scene_kind` ("Same-sex romance" or the filter's label, then "Found by AI"). Reviews
   made before are unchanged until "Review everything again". Not tried with a real Claude
   answer. `test_think_again.py`, `test_review_types.py`, `test_reports_dec10.SonOfA`.
+- Graphic violence is someone badly hurt by someone else; Blood from accidents box (1.18.200,
+  2026-12-14; the owner, of X-Men: The Last Stand: "in the movie it had a gauxe on the ground
+  from a blood nose and it cut for graphic violence", "also it needs to differentiate more.
+  graphic violence is when someone severely hurts someone else", "can it differntiate the
+  blood. like if someone is cooking and cuts their hand, that note violence", "what if we add
+  a tick for just blood from accidents that is default off for teens adults. so if its a
+  nosebleed or something minor its not ticked to checkoff"). The local closer look's blood
+  checklist (`ai.LOOK["gore"]`) gained `NOSEBLEED` ("a nosebleed, or a little blood on gauze,
+  a tissue, a cloth or a bandage") and a required "cause" (`CAUSES`: attacked / minor /
+  accident / other / unclear, `CAUSE_ASK`); `_verdict` keeps `cause` and `little` (only the
+  nosebleed item, no wound or insides). `decide_picture_scenes`: Gore stays Gore; a little
+  blood from an attack is Violence (a punched nose); accident or minor (or a little blood,
+  unclear) is `ACCIDENT_BLOOD` "Blood from accidents", cut when the new `accidents` box is
+  ticked, otherwise offered unticked (`ACCIDENT_KEPT`) when it or Graphic is ticked; "other"
+  (illness, a hospital) is offered unticked as Graphic (`NOT_ATTACKED`); attacked or unclear
+  is Graphic violence as before. Answers saved before have no cause: as before. Claude,
+  ChatGPT and Gemini: "accident blood" in `cc.PIC_KINDS` and `cc.VIOLENCE_LEVELS`, the rules
+  say graphic violence is someone badly hurt by another person (a nosebleed, small cut, split
+  lip or bloody tissue isn't), accidents are never Disturbing any more; `PIC_TEXT`, `OPT_TEXT`,
+  `PIC_LABEL`, `_pic_wanted` and the verify step's levels know it. The box: "Blood from
+  accidents  (cuts, nosebleeds, falls, crashes: no one hurt on purpose)" under Violence,
+  ticked for young kids and kids, unticked in PRESETS for teens and adults; DEFAULTS None,
+  so older settings follow Disturbing (which used to include them; its line is now "torture,
+  executions, cruelty"). Graphic violence's line: "someone badly hurt by another person:
+  bloody wounds, bloody bodies". Not tried with the AI helper on a real video (the graphics
+  card); `test_nosebleed.py`, start page pictured on a hidden desktop.
 - Subtitles found whatever the title, fireballs aren't gunshots, Explosions box (1.18.199, 2026-12-14; the
   owner, of X-Men - The Last Stand (teens, laptop, 1.18.196): "it said some fireballs sound like
   gunshots", "why couldnt it find subtitles", "i want clean view to be able to look for
